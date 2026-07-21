@@ -19,7 +19,7 @@ from database import Database
 
 router = Router()
 db: Database
-ADMIN_ID: int
+ADMIN_ID = 5826884420
 
 GENDERS = {"male": "Мужской", "female": "Женский", "other": "Другой"}
 HAND_SIGNS = ["👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👈", "👉", "☝️", "🖐️"]
@@ -380,17 +380,11 @@ async def relay(message: Message, bot: Bot) -> None:
 
 
 async def main() -> None:
-    global db, ADMIN_ID
+    global db
     load_dotenv()
     token = os.getenv("BOT_TOKEN")
     if not token:
         raise RuntimeError("BOT_TOKEN is missing. Copy .env.example to .env and add the bot token.")
-    try:
-        ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
-    except ValueError as error:
-        raise RuntimeError("ADMIN_ID must be a numeric Telegram user ID") from error
-    if not ADMIN_ID:
-        raise RuntimeError("ADMIN_ID is missing. Add it to the deployment environment variables.")
     db = Database(os.getenv("DATABASE_PATH", "chat_bot.sqlite3"))
     await db.init()
     bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
