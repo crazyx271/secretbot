@@ -44,6 +44,13 @@ class Database:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS visitors (
+                    user_id INTEGER PRIMARY KEY,
+                    username TEXT,
+                    full_name TEXT NOT NULL,
+                    first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
                 CREATE TABLE IF NOT EXISTS queue (
                     user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
                     gender_filter TEXT NOT NULL CHECK(gender_filter IN ('any','male','female','other')),
@@ -85,6 +92,20 @@ class Database:
                 await db.execute("ALTER TABLE users ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'not_required'")
                 await db.execute("UPDATE users SET verification_status='pending' WHERE gender='female'")
             await db.commit()
+
+    async def register_visitor(self, user_id: int, username: str | None, full_name: str) -> bool:
+        """Save a /start visitor and return True only on their first visit."""
+        async with self.connect() as db:
+            cur = await db.execute("SELECT 1 FROM visitors WHERE user_id=?", (user_id,))
+            is_new = await cur.fetchone() is None
+            await db.execute(
+                """INSERT INTO visitors(user_id, username, full_name) VALUES(?,?,?)
+                   ON CONFLICT(user_id) DO UPDATE SET username=excluded.username,
+                     full_name=excluded.full_name, last_seen_at=CURRENT_TIMESTAMP""",
+                (user_id, username, full_name),
+            )
+            await db.commit()
+            return is_new
 
     async def upsert_user(self, user_id: int, username: str | None, gender: str, country: str, city: str) -> None:
         async with self.connect() as db:

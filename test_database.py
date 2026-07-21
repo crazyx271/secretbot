@@ -49,6 +49,10 @@ class DatabaseTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await self.db.enqueue_and_match(1, "male", None, None))
         self.assertIsNone(await self.db.enqueue_and_match(2, "female", None, None))
 
+    async def test_visitor_is_new_only_once(self):
+        self.assertTrue(await self.db.register_visitor(100, "new_user", "Новый человек"))
+        self.assertFalse(await self.db.register_visitor(100, "renamed_user", "Новое имя"))
+
 
 if __name__ == "__main__":
     unittest.main()

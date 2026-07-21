@@ -92,7 +92,24 @@ async def show_profile(message: Message) -> None:
 
 
 @router.message(CommandStart())
-async def start(message: Message, state: FSMContext) -> None:
+async def start(message: Message, state: FSMContext, bot: Bot) -> None:
+    is_new = await db.register_visitor(
+        message.from_user.id,
+        message.from_user.username,
+        message.from_user.full_name,
+    )
+    if is_new and ADMIN_ID:
+        username = f"@{message.from_user.username}" if message.from_user.username else "не установлен"
+        try:
+            await bot.send_message(
+                ADMIN_ID,
+                "🆕 <b>Новый пользователь в боте</b>\n\n"
+                f"Имя: {escape(message.from_user.full_name)}\n"
+                f"Username: {username}\n"
+                f"ID: <code>{message.from_user.id}</code>",
+            )
+        except Exception:
+            logging.exception("Could not notify admin about user %s", message.from_user.id)
     existing = await db.get_user(message.from_user.id)
     if existing:
         await db.update_username(message.from_user.id, message.from_user.username)
