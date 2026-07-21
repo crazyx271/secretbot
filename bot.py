@@ -284,8 +284,6 @@ async def search_country(callback: CallbackQuery, state: FSMContext) -> None:
         await state.set_state(Search.city)
         await callback.message.edit_text("Выберите город для поиска:", reply_markup=city_keyboard(code, "search_city", include_any=True))
     await callback.answer()
-    await state.set_state(Search.city)
-    await message.answer("Введите город для поиска или отправьте «Любой»:")
 
 
 @router.callback_query(Search.city, F.data.startswith("search_city:"))
