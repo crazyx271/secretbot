@@ -53,6 +53,12 @@ class DatabaseTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.db.register_visitor(100, "new_user", "Новый человек"))
         self.assertFalse(await self.db.register_visitor(100, "renamed_user", "Новое имя"))
 
+    async def test_init_creates_database_directory(self):
+        nested_path = Path(self.temp.name) / "data" / "nested" / "bot.sqlite3"
+        nested_db = Database(str(nested_path))
+        await nested_db.init()
+        self.assertTrue(nested_path.is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

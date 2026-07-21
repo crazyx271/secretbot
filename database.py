@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,8 @@ class Database:
             await db.close()
 
     async def init(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        logging.info("Using SQLite database: %s", self.path.resolve())
         async with self.connect() as db:
             await db.executescript(
                 """
