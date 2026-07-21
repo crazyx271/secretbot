@@ -359,6 +359,13 @@ async def help_message(message: Message) -> None:
     await message.answer("Создайте анкету через /start, затем нажмите «Найти собеседника».\n\n/stop — закончить диалог\n/share — взаимно открыть контакты\n/report — жалоба и блокировка\n/profile — анкета\n/verify — видеопроверка женской анкеты")
 
 
+@router.message(Command("admin_test"))
+async def admin_test(message: Message) -> None:
+    if message.from_user.id != ADMIN_ID:
+        return
+    await message.answer("✅ Уведомления администратора настроены и работают.")
+
+
 @router.message()
 async def relay(message: Message, bot: Bot) -> None:
     partner = await db.get_partner(message.from_user.id)
@@ -382,9 +389,17 @@ async def main() -> None:
         ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
     except ValueError as error:
         raise RuntimeError("ADMIN_ID must be a numeric Telegram user ID") from error
+    if not ADMIN_ID:
+        raise RuntimeError("ADMIN_ID is missing. Add it to the deployment environment variables.")
     db = Database(os.getenv("DATABASE_PATH", "chat_bot.sqlite3"))
     await db.init()
     bot = Bot(token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    try:
+        await bot.send_message(ADMIN_ID, "🟢 Бот запущен. Уведомления о новых пользователях работают.")
+    except Exception as error:
+        raise RuntimeError(
+            "Could not send a startup message to ADMIN_ID. Check the ID and open the bot from the admin account first."
+        ) from error
     await bot.set_my_commands([
         BotCommand(command="start", description="Запустить бота"),
         BotCommand(command="search", description="Начать поиск"),
