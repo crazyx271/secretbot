@@ -59,6 +59,11 @@ class DatabaseTests(unittest.IsolatedAsyncioTestCase):
         await nested_db.init()
         self.assertTrue(nested_path.is_file())
 
+    async def test_all_visitor_ids_are_available_for_broadcast(self):
+        await self.db.register_visitor(101, "one", "Первый")
+        await self.db.register_visitor(102, "two", "Второй")
+        self.assertEqual(await self.db.get_all_visitor_ids(), [101, 102])
+
 
 if __name__ == "__main__":
     unittest.main()

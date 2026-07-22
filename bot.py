@@ -366,6 +366,38 @@ async def admin_test(message: Message) -> None:
     await message.answer("✅ Уведомления администратора настроены и работают.")
 
 
+@router.message(Command("all_mess"))
+async def broadcast_to_all(message: Message, bot: Bot) -> None:
+    if message.from_user.id != ADMIN_ID:
+        return
+    text = message.text.partition(" ")[2].strip() if message.text else ""
+    if not text:
+        await message.answer("Использование: <code>/all_mess текст сообщения</code>")
+        return
+
+    user_ids = await db.get_all_visitor_ids()
+    recipients = [user_id for user_id in user_ids if user_id != ADMIN_ID]
+    if not recipients:
+        await message.answer("В базе пока нет пользователей для рассылки.")
+        return
+
+    progress = await message.answer(f"📨 Начинаю рассылку для {len(recipients)} пользователей…")
+    delivered = 0
+    failed = 0
+    for user_id in recipients:
+        try:
+            await bot.send_message(user_id, text, parse_mode=None)
+            delivered += 1
+        except Exception:
+            failed += 1
+            logging.warning("Broadcast delivery failed for user %s", user_id)
+        await asyncio.sleep(0.05)
+
+    await progress.edit_text(
+        f"✅ Рассылка завершена.\n\nДоставлено: {delivered}\nНе доставлено: {failed}\nВсего получателей: {len(recipients)}"
+    )
+
+
 @router.message()
 async def relay(message: Message, bot: Bot) -> None:
     partner = await db.get_partner(message.from_user.id)

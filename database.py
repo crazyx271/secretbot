@@ -110,6 +110,12 @@ class Database:
             await db.commit()
             return is_new
 
+    async def get_all_visitor_ids(self) -> list[int]:
+        async with self.connect() as db:
+            cur = await db.execute("SELECT user_id FROM visitors ORDER BY first_seen_at")
+            rows = await cur.fetchall()
+            return [int(row["user_id"]) for row in rows]
+
     async def upsert_user(self, user_id: int, username: str | None, gender: str, country: str, city: str) -> None:
         async with self.connect() as db:
             await db.execute(
